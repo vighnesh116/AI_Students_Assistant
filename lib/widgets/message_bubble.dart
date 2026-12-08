@@ -3,9 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../models/chat_message.dart';
 
 class MessageBubble extends StatelessWidget {
-  final ChatMessage message;
-
   const MessageBubble({super.key, required this.message});
+  final ChatMessage message;
 
   @override
   Widget build(BuildContext context) {
@@ -16,10 +15,7 @@ class MessageBubble extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final color = message.isUser
         ? colors.primaryContainer
-        : colors.secondaryContainer;
-    final textColor = message.isUser
-        ? colors.onPrimaryContainer
-        : colors.onSecondaryContainer;
+        : colors.surfaceContainerHighest;
 
     return Align(
       alignment: alignment,
@@ -29,26 +25,22 @@ class MessageBubble extends StatelessWidget {
         ),
         child: Container(
           margin: const EdgeInsets.symmetric(vertical: 5),
-          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 10),
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 14),
           decoration: BoxDecoration(
             color: color,
             borderRadius: BorderRadius.only(
-              topLeft: const Radius.circular(12),
-              topRight: const Radius.circular(12),
-              bottomLeft: message.isUser
-                  ? const Radius.circular(12)
-                  : Radius.zero,
-              bottomRight: message.isUser
-                  ? Radius.zero
-                  : const Radius.circular(12),
+              topLeft: const Radius.circular(18),
+              topRight: const Radius.circular(18),
+              bottomLeft: Radius.circular(message.isUser ? 18 : 4),
+              bottomRight: Radius.circular(message.isUser ? 4 : 18),
             ),
           ),
           child: Text(
-            message.text, // Update if your property is named differently
+            message.text,
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
               color: message.isUser
                   ? colors.onPrimaryContainer
-                  : colors.onSecondaryContainer,
+                  : colors.onSurfaceVariant,
             ),
           ),
         ),
