@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sample_app/firebase_config.dart';
 
 import 'screens/auth_screen.dart';
 import 'screens/chat_screen.dart';
@@ -6,7 +7,7 @@ import 'screens/chat_screen.dart';
 /// Initializes Firebase before displaying the app.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
+  await initializeFirebase();
   runApp(const StudentAssistantApp());
 }
 
