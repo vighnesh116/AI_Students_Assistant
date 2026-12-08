@@ -19,7 +19,7 @@ class AiService {
     final messages = <Map<String, String>>[
       const {
         'role': 'system',
-        'content': 'You are a helpful assistant. Explain TOC in simple terms to a student.',
+        'content': 'You are a helpful assistant. Explain General Concepts in simple terms.',
       },
       ...?context,
       {'role': 'user', 'content': message},
