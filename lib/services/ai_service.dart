@@ -2,67 +2,84 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../models/study_mode.dart';
+
 class AiService {
   AiService({http.Client? client}) : _client = client ?? http.Client();
   final http.Client _client;
   static const String _url = 'https://openrouter.ai/api/v1/chat/completions';
 
-  Future<String> sendMessage(
+  Stream<String> streamMessage(
     String message, {
     List<Map<String, String>>? context,
-  }) async {
+    required String subject,
+    required StudyMode mode,
+  }) async* {
     const apiKey = String.fromEnvironment('OPENROUTER_API_KEY');
     if (apiKey.isEmpty) {
       throw const AiException('OPENROUTER_API_KEY is missing.');
     }
 
     final messages = <Map<String, String>>[
-      const {
+      {
         'role': 'system',
-        'content': 'You are a helpful assistant. Explain General Concepts in simple terms.',
+        'content':
+            'You are a helpful AI study assistant. The student is studying '
+            '$subject. ${mode.instruction} Keep responses age-appropriate, '
+            'accurate, and encouraging.',
       },
       ...?context,
       {'role': 'user', 'content': message},
     ];
 
-    final response = await _client.post(
-      Uri.parse(_url),
-      headers: {
+    final request = http.Request('POST', Uri.parse(_url))
+      ..headers.addAll({
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $apiKey',
-        'Http-Referer': 'https://localhost:3000',
-        'X-Title':
-            'AI Student Assistant', // OpenRouter uses X-Title for app names
-      },
-      body: jsonEncode({
+        'Http-Referer': Uri.base.origin,
+        'X-Title': 'AI Student Assistant',
+      })
+      ..body = jsonEncode({
         'model': 'openrouter/free',
         'messages': messages,
         'temperature': 0.7,
-      }),
-    );
+        'stream': true,
+      });
 
+    final response = await _client.send(request);
     if (response.statusCode != 200) {
+      final details = await response.stream.bytesToString();
       throw AiException(
-        'Failed to get AI response: ${response.statusCode} ${response.reasonPhrase}',
+        'Failed to get AI response: ${response.statusCode} '
+        '${response.reasonPhrase}${details.isEmpty ? '' : ' — $details'}',
       );
     }
 
-    final jsonResponse = jsonDecode(response.body) as Map<String, dynamic>;
-    final choices = jsonResponse['choices'] as List<dynamic>?;
+    var receivedContent = false;
+    await for (final line
+        in response.stream
+            .transform(utf8.decoder)
+            .transform(const LineSplitter())) {
+      if (!line.startsWith('data:')) continue;
+      final data = line.substring(5).trim();
+      if (data == '[DONE]') break;
 
-    if (choices == null || choices.isEmpty) {
+      final decoded = jsonDecode(data) as Map<String, dynamic>;
+      final choices = decoded['choices'] as List<dynamic>?;
+      if (choices == null || choices.isEmpty) continue;
+
+      final choice = choices.first as Map<String, dynamic>;
+      final delta = choice['delta'] as Map<String, dynamic>?;
+      final content = delta?['content'];
+      if (content is String && content.isNotEmpty) {
+        receivedContent = true;
+        yield content;
+      }
+    }
+
+    if (!receivedContent) {
       throw const AiException('AI response is empty or malformed.');
     }
-
-    final firstChoice = choices.first as Map<String, dynamic>;
-    final messageMap = firstChoice['message'] as Map<String, dynamic>?;
-    final text = messageMap?['content']?.toString().trim();
-
-    if (text == null || text.isEmpty) {
-      throw const AiException('AI response content is empty.');
-    }
-
-    return text;
   }
 }
 

@@ -1,17 +1,13 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:sample_app/firebase_config.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import 'screens/auth_screen.dart';
 import 'screens/chat_screen.dart';
 
-/// Initializes Firebase before displaying the app.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await initializeFirebase();
   runApp(const StudentAssistantApp());
 }
 
-/// Root widget that switches between the account and chat screens.
 class StudentAssistantApp extends StatefulWidget {
   const StudentAssistantApp({super.key});
 
@@ -19,37 +15,74 @@ class StudentAssistantApp extends StatefulWidget {
   State<StudentAssistantApp> createState() => _StudentAssistantAppState();
 }
 
-// Holds the local sign-in state; this is not a Firebase session.
 class _StudentAssistantAppState extends State<StudentAssistantApp> {
-  bool _signedIn = false;
+  bool _isDarkMode = true;
 
-  // Builds the themed app and selects the screen for the current state.
+  @override
+  void initState() {
+    super.initState();
+    _loadTheme();
+  }
+
+  Future<void> _loadTheme() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      if (mounted) {
+        setState(() => _isDarkMode = preferences.getBool('dark_mode') ?? true);
+      }
+    } catch (error, stackTrace) {
+      FlutterError.reportError(
+        FlutterErrorDetails(exception: error, stack: stackTrace),
+      );
+    }
+  }
+
+  Future<void> _setDarkMode(bool value) async {
+    setState(() => _isDarkMode = value);
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final saved = await preferences.setBool('dark_mode', value);
+      if (!saved) {
+        throw StateError('The browser did not save the theme setting.');
+      }
+    } catch (error, stackTrace) {
+      FlutterError.reportError(
+        FlutterErrorDetails(exception: error, stack: stackTrace),
+      );
+    }
+  }
+
+  ThemeData _theme(Brightness brightness) {
+    final colors = ColorScheme.fromSeed(
+      seedColor: const Color(0xFF8C7BFF),
+      brightness: brightness,
+    );
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: colors,
+      scaffoldBackgroundColor: brightness == Brightness.dark
+          ? const Color(0xFF10111B)
+          : const Color(0xFFF7F6FC),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: colors.surfaceContainerHighest,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide.none,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final darkColors = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF8C7BFF),
-      brightness: Brightness.dark,
-    );
-
     return MaterialApp(
       title: 'AI Student Assistant',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: darkColors,
-        scaffoldBackgroundColor: const Color(0xFF10111B),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: darkColors.surfaceContainerHighest,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(18),
-            borderSide: BorderSide.none,
-          ),
-        ),
-      ),
-      home: _signedIn
-          ? ChatScreen(onSignOut: () => setState(() => _signedIn = false))
-          : AuthScreen(onSignIn: () => setState(() => _signedIn = true)),
+      theme: _theme(Brightness.light),
+      darkTheme: _theme(Brightness.dark),
+      themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
+      home: ChatScreen(isDarkMode: _isDarkMode, onThemeChanged: _setDarkMode),
     );
   }
 }
