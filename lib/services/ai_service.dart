@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../models/study_mode.dart';
 
+/// Describes an AI request failure that can be shown to the student.
 class AiService {
   AiService({http.Client? client}) : _client = client ?? http.Client();
   final http.Client _client;
@@ -83,7 +84,6 @@ class AiService {
   }
 }
 
-/// Describes an AI request failure that can be shown to the student.
 class AiException implements Exception {
   const AiException(this.message);
 
