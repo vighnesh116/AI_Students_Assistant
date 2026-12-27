@@ -98,6 +98,10 @@ void main() {
       tester.widget<TextField>(find.byType(TextField).last).controller?.text,
       'Quiz me on algebra basics',
     );
+    expect(
+      tester.widget<TextField>(find.byType(TextField).last).autofillHints,
+      isEmpty,
+    );
 
     tester.view.physicalSize = const Size(360, 800);
     await tester.pump();

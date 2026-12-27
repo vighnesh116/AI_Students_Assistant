@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -45,6 +46,8 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _isLoading = false;
   bool _isReady = false;
   bool _searchVisible = false;
+  Timer? _streamUiTimer;
+  DateTime _lastStreamUiUpdate = DateTime.fromMillisecondsSinceEpoch(0);
 
   ChatConversation? get _activeConversation {
     for (final conversation in _conversations) {
@@ -61,6 +64,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   void dispose() {
+    _streamUiTimer?.cancel();
     _controller.dispose();
     _searchController.dispose();
     _scrollController.dispose();
@@ -408,8 +412,7 @@ class _ChatScreenState extends State<ChatScreen> {
           clearError: true,
         );
         if (mounted) {
-          setState(() {});
-          if (_activeConversationId == conversation.id) _scrollToBottom();
+          _scheduleStreamUiUpdate(conversation.id);
         }
       }
       _finishAssistantMessage(
@@ -435,10 +438,34 @@ class _ChatScreenState extends State<ChatScreen> {
         error: 'The response was interrupted. Check your connection and retry.',
       );
     } finally {
+      _streamUiTimer?.cancel();
+      _streamUiTimer = null;
       if (mounted) setState(() => _isLoading = false);
       conversation.updatedAt = DateTime.now();
       await _persistData();
     }
+  }
+
+  void _scheduleStreamUiUpdate(String conversationId) {
+    final now = DateTime.now();
+    final elapsed = now.difference(_lastStreamUiUpdate);
+    if (elapsed >= const Duration(milliseconds: 32)) {
+      _streamUiTimer?.cancel();
+      _streamUiTimer = null;
+      _lastStreamUiUpdate = now;
+      setState(() {});
+      if (_activeConversationId == conversationId) _scrollToBottom();
+      return;
+    }
+
+    if (_streamUiTimer != null) return;
+    _streamUiTimer = Timer(const Duration(milliseconds: 32) - elapsed, () {
+      _streamUiTimer = null;
+      if (!mounted) return;
+      _lastStreamUiUpdate = DateTime.now();
+      setState(() {});
+      if (_activeConversationId == conversationId) _scrollToBottom();
+    });
   }
 
   void _finishAssistantMessage(
@@ -814,6 +841,7 @@ class _ChatScreenState extends State<ChatScreen> {
         final message = visibleMessages[index];
         final isFavorite = _favorites.any((item) => item.id == message.id);
         return MessageBubble(
+          key: ValueKey(message.id),
           message: message,
           fontSize: _fontSize,
           isFavorite: isFavorite,
@@ -915,6 +943,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     minLines: 1,
                     maxLines: 5,
                     textInputAction: TextInputAction.send,
+                    autofillHints: const <String>[],
                     onSubmitted: (_) => _sendMessage(),
                     decoration: InputDecoration(
                       hintText: _editingMessageId == null
