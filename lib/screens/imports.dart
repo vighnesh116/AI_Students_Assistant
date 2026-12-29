@@ -1,13 +1,17 @@
-import 'dart:async';
-import 'dart:convert';
+// Dart & Flutter core
+export 'dart:async';
+export 'dart:convert';
 
-import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+export 'package:flutter/services.dart';
 
-import '../models/chat_conversation.dart';
-import '../models/id_generator.dart';
-import '../models/chat_message.dart';
-import '../models/study_mode.dart';
-import '../services/ai_service.dart';
-import '../widgets/message_bubble.dart';
+// Third-party packages
+export 'package:material_ui/material_ui.dart';
+export 'package:shared_preferences/shared_preferences.dart';
+
+// App models, services, and widgets
+export 'models/chat_conversation.dart';
+export 'models/id_generator.dart';
+export 'models/chat_message.dart';
+export 'models/study_mode.dart';
+export 'services/ai_service.dart';
+export 'widgets/message_bubble.dart';
